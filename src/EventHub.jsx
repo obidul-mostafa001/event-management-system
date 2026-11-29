@@ -1,268 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import Dashboard, { Sidebar } from "./Dashboard";
+import EventForm from "./EventForm";
+import HomeSections from "./HomeSections";
+import { API_BASE, CATS, IMG, posterOf, imgOf, WP, TILES, MON, BLANK_EVENT, STEPS, FEATURES, ROLES, SectionHead, cx, list, dparts, left, hm, fee, today, closed, errText, api, Btn, inputCls, Field, Seg, Modal, CloseBtn, DEMO_USERS, addDays, demoSeed, MenuItem, Logo, Avatar, Meta, Banner, Seats, Stat, Empty, EventImg, EventTile } from "./ui";
 import {
   Calendar, MapPin, Users, Clock, Plus, Search, Shield, CheckCircle2, LogOut,
   Moon, Sun, X, QrCode, Check, User, ArrowRight, Sparkles, Lock, Mail, Phone,
   GraduationCap, Building2,
 } from "lucide-react";
-
-const API_BASE = (import.meta.env?.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
-const CATS = ["All", "Workshop", "Competition", "Cultural", "Career"];
-const IMG = { Workshop: "workshop", Competition: "competition", Cultural: "cultural", Career: "career" };
-const imgOf = (e) => `/${IMG[e?.category] || "general"}.svg`;
-// [image, left %, top %, width vw, rotation, float delay s]
-const WP = "https://pd.w.org/"; // free CC0 flower photos (WordPress Photo Directory)
-const TILES = [
-  [WP + "2026/04/85569f38208cd2f95.73515056-768x1365.jpg", 3, 4, 14, -4, 0],
-  ["workshop", 15, 30, 12, 4, 1.2],
-  [WP + "2025/08/93468a02258c586d8.34940109-768x512.jpg", 2, 37, 13, -3, 2.2],
-  ["cultural", 14, 58, 14, 4, 0.9],
-  ["sports", 1, 76, 12, -5, 1.6],
-  [WP + "2025/04/88067fc9e132b6a07.16929199-768x432.jpg", 82, 4, 14, 4, 0.4],
-  ["hackathon", 73, 24, 12, -3, 1.8],
-  [WP + "2026/05/35569f7659633f9d6.48417481-768x1024.jpeg", 85, 38, 12.5, 3, 0.7],
-  ["career", 73, 56, 12, -4, 2.6],
-  ["music", 86, 62, 10.5, 5, 0.3],
-  ["fest", 72, 82, 14, -3, 1.1],
-  ["techtalk", 41, -4, 13, 2, 0.6],
-  ["general", 38, 84, 14, -2, 1.9],
-];
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const BLANK_EVENT = {
-  title: "", description: "", category: "Workshop", date: "", time: "10:00",
-  venue: "", capacity: 100, registration_deadline: "",
-};
-
-const STEPS = [
-  [User, "Create your account", "Sign up as a student, or apply to become an organizer. It takes under a minute."],
-  [Search, "Find and book an event", "Browse workshops, competitions, cultural fests and career fairs, then register in one tap."],
-  [QrCode, "Walk in with your QR pass", "Get an instant digital pass and add the event to your Google Calendar."],
-];
-const FEATURES = [
-  [CheckCircle2, "One-tap registration", "See live seat counts and deadlines before you book, and cancel any time."],
-  [QrCode, "Instant QR passes", "Every booking comes with a digital pass for quick, paperless entry."],
-  [Calendar, "Calendar sync", "Add any event to Google Calendar so you never miss it."],
-  [MapPin, "Smart venue booking", "A venue can’t be double-booked at the same date and time."],
-  [Users, "Organizer tools", "Publish, edit and manage events, and see exactly who registered."],
-  [Shield, "Admin control", "Approve organizers and manage members from one place."],
-];
-const ROLES = [
-  [GraduationCap, "Participants", ["Discover events by category", "Register and cancel in one tap", "Keep every pass in My Bookings"]],
-  [Building2, "Organizers", ["Host events with capacity and deadlines", "Edit details any time", "See the participant list live"]],
-  [Shield, "Admins", ["Approve organizer requests", "Manage members and roles", "Full control via the admin panel"]],
-];
-const SectionHead = ({ kicker, title, text }) => (
-  <div className="mx-auto mb-10 max-w-2xl text-center">
-    <p className="text-sm font-semibold text-brand">{kicker}</p>
-    <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
-    {text && <p className="mt-3 text-mute">{text}</p>}
-  </div>
-);
-const cx = (...a) => a.filter(Boolean).join(" ");
-const list = (d) => (Array.isArray(d) ? d : d?.results || []);
-const dparts = (s) => { const [, m, d] = (s || "").split("-"); return { m: MON[+m - 1] || "—", d: d || "—" }; };
-const left = (e) => (e.capacity || 100) - (e.registered_count || 0);
-const hm = (t) => (t || "").slice(0, 5);
-const today = () => new Date().toLocaleDateString("en-CA");
-const closed = (e) => !!e.registration_deadline && e.registration_deadline < today();
-const errText = (d, fb) => {
-  if (!d) return fb;
-  if (d.detail) return d.detail;
-  const v = Object.values(d)[0];
-  return Array.isArray(v) ? v[0] : typeof v === "string" ? v : fb;
-};
-
-async function api(path, { method = "GET", body, token } = {}) {
-  const res = await fetch(`${API_BASE}/api${path}`, {
-    method,
-    headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
-    body: body && JSON.stringify(body),
-  });
-  let data = null;
-  try { data = await res.json(); } catch { /* empty body */ }
-  return { ok: res.ok, status: res.status, data };
-}
-
-/* ---------- UI primitives ---------- */
-const Btn = ({ v = "primary", className, ...p }) => {
-  const s = {
-    primary: "bg-brand text-white shadow-sm shadow-brand/25 hover:brightness-110",
-    soft: "bg-brand/10 text-brand hover:bg-brand/15",
-    ghost: "border border-line bg-surface hover:bg-sunken",
-    danger: "border border-rose-500/30 text-rose-500 hover:bg-rose-500/10",
-    dark: "bg-ink text-bg hover:opacity-90",
-    accent: "bg-accent text-slate-950 shadow-lg shadow-accent/30 hover:brightness-110",
-  }[v];
-  return (
-    <button
-      {...p}
-      className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50",
-        s, className
-      )}
-    />
-  );
-};
-
-const inputCls =
-  "w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm outline-none transition placeholder:text-mute/60 focus:border-brand focus:ring-4 focus:ring-brand/15";
-const Field = ({ label, className, options, ...p }) => (
-  <label className={cx("block", className)}>
-    <span className="mb-1.5 block text-xs font-medium text-mute">{label}</span>
-    {options ? <select {...p} className={inputCls}>{options}</select>
-      : p.rows ? <textarea {...p} className={inputCls} />
-      : <input {...p} className={inputCls} />}
-  </label>
-);
-
-const Seg = ({ value, onChange, items }) => (
-  <div className="inline-flex rounded-xl bg-sunken p-1">
-    {items.map(([id, label]) => (
-      <button
-        key={id} type="button" onClick={() => onChange(id)}
-        className={cx("rounded-lg px-4 py-1.5 text-sm font-semibold transition",
-          value === id ? "bg-surface text-ink shadow-sm" : "text-mute hover:text-ink")}
-      >{label}</button>
-    ))}
-  </div>
-);
-
-function Modal({ onClose, side, panel, children }) {
-  useEffect(() => {
-    const k = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
-  return (
-    <div
-      onClick={onClose}
-      className={cx("anim-fade fixed inset-0 z-50 flex bg-black/55 backdrop-blur-sm", side ? "justify-end" : "items-center justify-center p-4")}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={side
-          ? "anim-slide h-full w-full max-w-md overflow-y-auto bg-surface shadow-2xl"
-          : cx("anim-pop max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface shadow-2xl", panel)}
-      >{children}</div>
-    </div>
-  );
-}
-
-const CloseBtn = ({ onClick }) => (
-  <button onClick={onClick} aria-label="Close" className="rounded-full p-2 text-mute transition hover:bg-sunken hover:text-ink">
-    <X className="h-4 w-4" />
-  </button>
-);
-
-const DEMO_USERS = {
-  participant: { id: 900001, username: "demo_participant", full_name: "Demo Participant", role: "participant", email: "participant@demo.test", phone: "+880 1700-000001", department: "CSE", batch: "2022-26", demo: true },
-  organizer: { id: 900002, username: "demo_organizer", full_name: "Demo Organizer", role: "organizer", email: "organizer@demo.test", phone: "+880 1700-000002", department: "CSE", batch: "Faculty", demo: true },
-};
-const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); };
-function demoSeed(role) {
-  const venues = [
-    { id: 1, name: "Main Auditorium", location: "Academic Building, Floor 1", capacity: 300 },
-    { id: 2, name: "Innovation Lab", location: "CSE Building, Floor 2", capacity: 60 },
-    { id: 3, name: "Open Stage", location: "Central Field", capacity: 500 },
-    { id: 4, name: "Conference Room", location: "Admin Block", capacity: 80 },
-  ];
-  const own = DEMO_USERS.organizer.id;
-  const person = (i, n) => ({ id: 100 + i, username: n, email: `${n}@demo.test`, registered_at: new Date().toISOString() });
-  const mk = (id, title, category, days, time, venue, capacity, registered_count, organizer, description, participants = []) => ({
-    id, title, category, date: addDays(days), time, venue, venue_name: venues.find((v) => v.id === venue).name,
-    capacity, registered_count, registration_deadline: addDays(days - 1), organizer, description, participants,
-  });
-  const events = [
-    mk(1, "Intro to Machine Learning", "Workshop", 5, "10:00", 2, 60, 41, own, "Hands-on beginner session: build and train your first model.", [person(1, "rafi"), person(2, "nusrat"), person(3, "imran")]),
-    mk(2, "Campus Hackathon", "Competition", 9, "09:00", 2, 60, 38, own, "24-hour team coding challenge with prizes.", [person(4, "sadia"), person(5, "tanvir")]),
-    mk(3, "Cultural Night", "Cultural", 12, "18:00", 3, 500, 212, 1, "Music, dance and drama performances by student clubs."),
-    mk(4, "Career Fair", "Career", 15, "11:00", 1, 300, 187, 1, "Meet recruiters and alumni from leading companies."),
-    mk(5, "Photography Walk", "Workshop", 20, "08:00", 4, 80, 22, 1, "Golden-hour photo walk with tips from a pro."),
-  ];
-  const regs = role === "participant" ? [{ id: 1, event: 3, event_title: "Cultural Night", status: "registered", registered_at: new Date().toISOString() }] : [];
-  return { venues, events, regs };
-}
-
-const MenuItem = ({ icon: I, badge, danger, children, ...p }) => (
-  <button {...p} className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition hover:bg-sunken", danger ? "text-rose-500" : "text-ink")}>
-    <I className={cx("h-4 w-4 shrink-0", danger ? "text-rose-500" : "text-mute")} />
-    {children}
-    {!!badge && <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">{badge}</span>}
-  </button>
-);
-
-const Logo = () => (
-  <div className="flex items-center gap-2.5">
-    <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 text-white">
-      <Calendar className="h-5 w-5" />
-    </div>
-    <span className="font-display text-xl font-extrabold tracking-tight">Event Management</span>
-  </div>
-);
-
-const Avatar = ({ u, size = "h-8 w-8 text-sm" }) => (
-  <div className={cx("grid shrink-0 place-items-center rounded-full bg-brand font-bold uppercase text-white", size)}>
-    {(u?.full_name || u?.username || "U")[0]}
-  </div>
-);
-
-const Meta = ({ icon: I, children }) => (
-  <div className="flex items-center gap-2.5 text-sm text-mute">
-    <I className="h-4 w-4 shrink-0 text-brand" /><span className="truncate">{children}</span>
-  </div>
-);
-
-const Banner = ({ e, className }) => {
-  const d = dparts(e.date);
-  return (
-    <div className={cx("relative overflow-hidden bg-sunken", className)}>
-      <img src={imgOf(e)} alt={`${e.category || "Event"} poster`} loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/10" />
-      <div className="relative flex items-start justify-between p-4">
-        <span className="rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{e.category}</span>
-        <div className="rounded-xl bg-white px-2.5 py-1.5 text-center text-stone-900 shadow-md">
-          <div className="text-[9px] font-bold tracking-widest text-stone-500">{d.m}</div>
-          <div className="font-display text-lg font-extrabold leading-none">{d.d}</div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const Seats = ({ e }) => {
-  const cap = e.capacity || 100, n = e.registered_count || 0;
-  const pct = Math.min(100, Math.round((n / cap) * 100));
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-xs">
-        <span className={cx("font-medium", left(e) <= 0 ? "text-rose-500" : "text-mute")}>
-          {left(e) > 0 ? `${left(e)} seats left` : "Sold out"}
-        </span>
-        <span className="font-semibold">{n}/{cap}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
-        <div className={cx("h-full rounded-full transition-all duration-500", pct >= 90 ? "bg-rose-500" : "bg-brand")} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-};
-
-const Stat = ({ icon: I, value, label }) => (
-  <div className="rounded-2xl border border-line bg-surface p-4">
-    <I className="h-4 w-4 text-brand" />
-    <div className="font-display mt-3 text-2xl font-extrabold">{value}</div>
-    <div className="text-xs text-mute">{label}</div>
-  </div>
-);
-
-const Empty = ({ icon: I, title, text, children }) => (
-  <div className="rounded-3xl border border-dashed border-line px-6 py-16 text-center">
-    <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><I className="h-6 w-6" /></div>
-    <p className="font-display text-lg font-bold">{title}</p>
-    <p className="mx-auto mt-1 max-w-sm text-sm text-mute">{text}</p>
-    <div className="mt-5">{children}</div>
-  </div>
-);
 
 /* ---------- App ---------- */
 export default function EventHub() {
@@ -283,14 +28,13 @@ export default function EventHub() {
   const [qr, setQr] = useState(null);
   const [pass, setPass] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [editId, setEditId] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(false);
   const [login, setLogin] = useState({ username: "", password: "" });
   const [reg, setReg] = useState({
     username: "", password: "", email: "", full_name: "", phone: "",
     batch: "", department: "CSE", apply_organizer: false,
   });
-  const [draft, setDraft] = useState(BLANK_EVENT);
 
   const token = user?.token;
   const isAdmin = user?.role === "admin";
@@ -351,7 +95,7 @@ export default function EventHub() {
     localStorage.setItem("eh_user", JSON.stringify(u));
     localStorage.setItem("eh_token", data.access);
     notify("success", msg);
-    setTab("home");
+    setTab("dashboard");
   };
 
   const onLogin = async (e) => {
@@ -382,7 +126,7 @@ export default function EventHub() {
   const startDemo = (role) => {
     const { venues: vn, events: ev, regs: rg } = demoSeed(role);
     setUser(DEMO_USERS[role]); setVenues(vn); setEvents(ev); setRegs(rg); setUsers([]);
-    setLoading(false); setTab("home"); setMenu(false);
+    setLoading(false); setTab("dashboard"); setMenu(false);
     notify("success", `Demo ${role} mode: try anything, nothing is saved.`);
   };
 
@@ -440,34 +184,38 @@ export default function EventHub() {
     } catch { notify("error", "Server unreachable."); }
   };
 
-  const createEvent = async (e) => {
-    e.preventDefault();
+  const saveEvent = async (v) => {
     if (user?.demo) {
-      const v = venues.find((x) => String(x.id) === String(draft.venue));
-      const base = { ...draft, capacity: Number(draft.capacity), venue: Number(draft.venue), venue_name: v?.name || "" };
-      const next = editId
-        ? events.map((x) => (x.id === editId ? { ...x, ...base } : x))
-        : [...events, { id: Date.now(), registered_count: 0, organizer: user.id, participants: [], ...base }];
-      next.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-      setEvents(next); closeForm(); setDraft(BLANK_EVENT);
-      notify("success", editId ? "Event updated. (demo)" : "Event published. (demo)");
+      const venue = venues.find((x) => String(x.id) === String(v.venue));
+      const base = {
+        title: v.title, description: v.description, category: v.category, date: v.date, time: v.time,
+        venue: Number(v.venue), venue_name: venue?.name || "", capacity: Number(v.capacity),
+        registration_fee: Number(v.registration_fee) || 0, registration_deadline: v.registration_deadline,
+        cover_image_url: v.cover ? URL.createObjectURL(v.cover) : editing?.cover_image_url,
+      };
+      const next = editing
+        ? events.map((x) => (x.id === editing.id ? { ...x, ...base } : x))
+        : [...events, { id: Date.now(), registered_count: 0, organizer: user.id, participants: [], created_at: new Date().toISOString(), ...base }];
+      next.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+      setEvents(next); closeForm();
+      notify("success", editing ? "Event updated. (demo)" : "Event published. (demo)");
       return;
     }
     setBusy(true);
     try {
-      const { ok, data } = await api(editId ? `/events/${editId}/` : "/events/", { method: editId ? "PATCH" : "POST", token, body: draft });
-      if (ok) { closeForm(); setDraft(BLANK_EVENT); notify("success", editId ? "Event updated." : "Event published."); load(); }
-      else notify("error", errText(data, "Could not publish event."));
+      const fd = new FormData();
+      ["title", "description", "category", "date", "time", "venue", "capacity", "registration_fee", "registration_deadline"].forEach((k) => fd.append(k, v[k]));
+      if (v.cover) fd.append("cover_image", v.cover);
+      const { ok, data } = await api(editing ? `/events/${editing.id}/` : "/events/", { method: editing ? "PATCH" : "POST", token, body: fd });
+      if (ok) { closeForm(); notify("success", editing ? "Event updated." : "Event published."); load(); }
+      else notify("error", errText(data, "Could not save the event."));
     } catch { notify("error", "Server unreachable."); }
     finally { setBusy(false); }
   };
 
-  const closeForm = () => { setCreating(false); setEditId(null); };
-  const openEdit = (e) => {
-    setDraft({ title: e.title, description: e.description, category: e.category, date: e.date, time: hm(e.time),
-      venue: e.venue, capacity: e.capacity, registration_deadline: e.registration_deadline });
-    setEditId(e.id); setDetail(null); setCreating(true);
-  };
+  const closeForm = () => { setCreating(false); setEditing(null); };
+  const openCreate = () => { setEditing(null); setCreating(true); };
+  const openEdit = (e) => { setEditing(e); setDetail(null); setCreating(true); };
   const deleteEvent = async (e) => {
     if (!window.confirm(`Delete "${e.title}"? This also removes its registrations.`)) return;
     if (user?.demo) {
@@ -509,10 +257,10 @@ export default function EventHub() {
   );
   const venueOf = (e) => venues.find((v) => v.id === e.venue);
   const canManage = (e) => isAdmin || (user?.role === "organizer" && e.organizer === user.id);
+  const shell = !!user && ["dashboard", "home", "registrations", "venues", "users", "profile"].includes(tab);
   const cta = isStaff
-    ? ["Host your first event", () => { setDraft(BLANK_EVENT); setEditId(null); setCreating(true); }]
+    ? ["Host your first event", openCreate]
     : user ? ["Browse events", () => setTab("home")] : ["Create your account", () => goLogin("signup")];
-  const soon = events.filter((e) => (e.date || "") >= today()).slice(0, 3);
   const mine = regs.filter((r) => r.status === "registered");
   const isReg = (id) => !!user && mine.some((r) => (r.event?.id ?? r.event) === id);
   const first = (user?.full_name || user?.username || "").split(" ")[0];
@@ -568,7 +316,7 @@ export default function EventHub() {
           <button onClick={() => setTab("welcome")} aria-label="Home page"><Logo /></button>
           <div className="flex items-center gap-2">
             {isStaff && tab !== "welcome" && (
-              <Btn v="accent" onClick={() => { setDraft(BLANK_EVENT); setEditId(null); setCreating(true); }}>
+              <Btn v="accent" onClick={openCreate}>
                 <Plus className="h-4 w-4" /><span className="hidden sm:inline">Host event</span>
               </Btn>
             )}
@@ -603,7 +351,7 @@ export default function EventHub() {
                         </div>
                         <div className="p-2">
                           <MenuItem icon={Calendar} onClick={pick(() => setTab("welcome"))}>Home</MenuItem>
-                          <MenuItem icon={Sparkles} onClick={pick(() => setTab("home"))}>Dashboard</MenuItem>
+                          <MenuItem icon={Sparkles} onClick={pick(() => setTab("dashboard"))}>Dashboard</MenuItem>
                           <MenuItem icon={CheckCircle2} badge={mine.length} onClick={pick(() => setTab("registrations"))}>My bookings</MenuItem>
                           {isStaff && <MenuItem icon={MapPin} onClick={pick(() => setTab("venues"))}>Venues</MenuItem>}
                           {isAdmin && <MenuItem icon={Users} badge={pending} onClick={pick(() => setTab("users"))}>Members</MenuItem>}
@@ -695,87 +443,9 @@ export default function EventHub() {
             </div>
           </section>
 
-          {/* How it works */}
-          <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-            <SectionHead kicker="How it works" title="From sign-up to front row in three steps" />
-            <div className="grid gap-5 md:grid-cols-3">
-              {STEPS.map(([I, t, d], i) => (
-                <div key={t} className="relative rounded-3xl border border-line bg-surface p-6">
-                  <span className="font-display absolute right-6 top-4 text-5xl font-extrabold text-brand/10">{i + 1}</span>
-                  <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-brand/10 text-brand"><I className="h-5 w-5" /></div>
-                  <h3 className="font-display text-lg font-bold">{t}</h3>
-                  <p className="mt-2 text-sm text-mute">{d}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Features */}
-          <section className="border-y border-line bg-sunken">
-            <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-              <SectionHead kicker="What you get" title="Everything an event needs, in one place"
-                text="No more spreadsheets, paper lists or group-chat chaos." />
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {FEATURES.map(([I, t, d]) => (
-                  <div key={t} className="flex gap-4 rounded-2xl border border-line bg-surface p-5">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><I className="h-5 w-5" /></div>
-                    <div><h3 className="font-semibold">{t}</h3><p className="mt-1 text-sm text-mute">{d}</p></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Happening soon */}
-          {soon.length > 0 && (
-            <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-              <div className="mb-8 flex items-end justify-between">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight">Happening soon</h2>
-                <button onClick={() => setTab("home")} className="flex items-center gap-1 text-sm font-semibold text-brand">View all<ArrowRight className="h-4 w-4" /></button>
-              </div>
-              <div className="grid gap-5 md:grid-cols-3">
-                {soon.map((e) => (
-                  <article key={e.id} onClick={() => setDetail(e)}
-                    className="cursor-pointer overflow-hidden rounded-3xl border border-line bg-surface transition hover:-translate-y-1 hover:shadow-xl">
-                    <Banner e={e} className="h-32" />
-                    <div className="space-y-2 p-5">
-                      <h3 className="font-display text-lg font-bold">{e.title}</h3>
-                      <Meta icon={Clock}>{e.date} · {hm(e.time)}</Meta>
-                      <Meta icon={MapPin}>{e.venue_name || "Campus"}</Meta>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Roles */}
-          <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-            <SectionHead kicker="Who it’s for" title="Built for everyone behind an event" />
-            <div className="grid gap-5 md:grid-cols-3">
-              {ROLES.map(([I, t, items]) => (
-                <div key={t} className="rounded-3xl border border-line bg-surface p-6">
-                  <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-brand text-white"><I className="h-5 w-5" /></div>
-                  <h3 className="font-display text-xl font-bold">{t}</h3>
-                  <ul className="mt-3 space-y-2 text-sm text-mute">
-                    {items.map((x) => <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />{x}</li>)}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Final CTA */}
-          <section className="px-4 pb-20 sm:px-6">
-            <div className="dots mx-auto max-w-5xl rounded-[2rem] bg-gradient-to-br from-blue-700 to-sky-600 px-6 py-14 text-center text-white">
-              <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Ready for your next event?</h2>
-              <p className="mx-auto mt-3 max-w-lg text-white/80">Join in seconds to attend events, or apply to host your own.</p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                {!user && <Btn v="accent" className="!rounded-full !px-7 !py-3.5" onClick={() => goLogin("signup")}>Create free account</Btn>}
-                <button onClick={() => setTab("home")} className="rounded-full border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold transition hover:bg-white/20">Explore events</button>
-              </div>
-            </div>
-          </section>
+          <HomeSections events={events} venues={venues} loading={loading} user={user} isStaff={isStaff}
+            onOpen={setDetail} onCategory={(c) => { setCat(c); setTab("home"); }} onGo={setTab}
+            onSignup={() => goLogin("signup")} onCreate={openCreate} />
 
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-mute sm:flex-row sm:px-6">
@@ -789,6 +459,13 @@ export default function EventHub() {
       )}
 
       <main className={cx("mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6", tab === "welcome" && "hidden")}>
+        <div className={cx(shell && "lg:flex lg:gap-8")}>
+          {shell && <Sidebar tab={tab} onGo={setTab} user={user} isStaff={isStaff} isAdmin={isAdmin} badges={{ bookings: mine.length, pending }} onCreate={openCreate} />}
+          <div className="min-w-0 flex-1">
+            {tab === "dashboard" && user && (
+              <Dashboard user={user} events={events} regs={regs} users={users} pending={pending} loading={loading}
+                onOpen={setDetail} onCreate={openCreate} onEdit={openEdit} onGo={setTab} />
+            )}
         {/* ===== EXPLORE ===== */}
         {tab === "home" && (
           <div className="space-y-8">
@@ -1055,6 +732,8 @@ export default function EventHub() {
             </div>
           </div>
         )}
+                </div>
+        </div>
       </main>
 
       
@@ -1075,6 +754,7 @@ export default function EventHub() {
               <Meta icon={Clock}>{detail.date} at {hm(detail.time)}</Meta>
               <Meta icon={MapPin}>{detail.venue_name || "Main Campus Venue"}{venueOf(detail)?.location ? ` · ${venueOf(detail).location}` : ""}</Meta>
               <Meta icon={Calendar}>Registration closes {detail.registration_deadline || "—"}</Meta>
+              <Meta icon={Sparkles}>Registration fee: {fee(detail)}</Meta>
               <Meta icon={Users}>Capacity {detail.capacity}</Meta>
             </div>
             <Seats e={detail} />
@@ -1148,29 +828,8 @@ export default function EventHub() {
         </Modal>
       )}
 
-      {/* Create event */}
-      {creating && (
-        <Modal onClose={() => closeForm()} panel="max-w-lg">
-          <form onSubmit={createEvent} className="space-y-4 p-6">
-            <div className="flex items-center justify-between">
-              <h4 className="font-display text-xl font-extrabold">{editId ? "Edit event" : "Publish new event"}</h4><CloseBtn onClick={() => closeForm()} />
-            </div>
-            <Field label="Title" required placeholder="e.g. Intro to Machine Learning" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Category" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                options={CATS.slice(1).map((c) => <option key={c}>{c}</option>)} />
-              <Field label="Venue" required value={draft.venue} onChange={(e) => setDraft({ ...draft, venue: e.target.value })}
-                options={<><option value="">Select venue</option>{venues.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.capacity})</option>)}</>} />
-              <Field label="Date" required type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
-              <Field label="Start time" required type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} />
-              <Field label="Capacity" required type="number" min="1" value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: e.target.value })} />
-              <Field label="Registration deadline" required type="date" value={draft.registration_deadline} onChange={(e) => setDraft({ ...draft, registration_deadline: e.target.value })} />
-            </div>
-            <Field label="Description" rows={3} placeholder="What should attendees know?" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-            <Btn type="submit" disabled={busy} className="w-full py-3">{busy ? "Saving…" : editId ? "Save changes" : "Publish event"}</Btn>
-          </form>
-        </Modal>
-      )}
+      {/* Create / edit event */}
+      {creating && <EventForm key={editing?.id ?? "new"} editing={editing} venues={venues} busy={busy} onClose={closeForm} onSubmit={saveEvent} />}
     </div>
   );
 }
