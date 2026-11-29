@@ -1,5 +1,6 @@
 const WEBP = {
   workshop: "workshop.webp",
+  competition: "gaming.webp",
   cultural: "cul_night.webp",
   career: "career_fair.webp",
   sports: "sports.webp",
