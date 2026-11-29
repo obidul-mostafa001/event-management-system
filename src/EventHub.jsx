@@ -401,7 +401,7 @@ export default function EventHub() {
               {TILES.map(([img, l, t, w, r, d]) => (
                 <div key={img} className={cx("float absolute", !(t < 14 || t >= 76) && "hidden sm:block")}
                   style={{ left: `${l}%`, top: `${t}%`, width: `clamp(84px, ${w}vw, ${w * 19}px)`, animationDelay: `${d}s` }}>
-                  <img src={img.startsWith("http") ? img : `/${img}.svg`} alt="" loading="lazy"
+                  <img src={img.startsWith("http") || img.startsWith("/") ? img : `/${img}.svg`} alt="" loading="lazy"
                     onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/general.svg"; }}
                     style={{ transform: `rotate(${r}deg)` }}
                     className="aspect-square w-full rounded-3xl border border-white/10 bg-white/5 object-cover shadow-2xl shadow-black/60 ring-4 ring-white/5" />

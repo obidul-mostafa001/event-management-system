@@ -7,14 +7,14 @@ import {
 
 export const API_BASE = (import.meta.env?.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 export const CATS = ["All", "Workshop", "Competition", "Cultural", "Career"];
-export const IMG = { Workshop: "workshop", Competition: "competition", Cultural: "cultural", Career: "career" };
-export const posterOf = (e) => `/${IMG[e?.category] || "general"}.svg`;
+export const IMG = { Competition: "competition", Cultural: "cultural", Career: "career" };
+export const posterOf = (e) => e?.category === "Workshop" ? "/mlWorkshop.png" : `/${IMG[e?.category] || "general"}.svg`;
 export const imgOf = (e) => e?.cover_image_url || posterOf(e); // uploaded cover first, category poster as placeholder
 // [image, left %, top %, width vw, rotation, float delay s]
 export const WP = "https://pd.w.org/"; // free CC0 flower photos (WordPress Photo Directory)
 export const TILES = [
   [WP + "2026/04/85569f38208cd2f95.73515056-768x1365.jpg", 3, 4, 14, -4, 0],
-  ["workshop", 15, 30, 12, 4, 1.2],
+  ["/mlWorkshop.png", 15, 30, 12, 4, 1.2],
   [WP + "2025/08/93468a02258c586d8.34940109-768x512.jpg", 2, 37, 13, -3, 2.2],
   ["cultural", 14, 58, 14, 4, 0.9],
   ["sports", 1, 76, 12, -5, 1.6],
