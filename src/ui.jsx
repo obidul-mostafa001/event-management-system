@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { assetOf } from "./imageAssets";
 import {
   Calendar, MapPin, Users, Clock, Plus, Search, Shield, CheckCircle2, LogOut,
   Moon, Sun, X, QrCode, Check, User, ArrowRight, Sparkles, Lock, Mail, Phone,
@@ -8,7 +9,7 @@ import {
 export const API_BASE = (import.meta.env?.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 export const CATS = ["All", "Workshop", "Competition", "Cultural", "Career"];
 export const IMG = { Workshop: "workshop", Competition: "competition", Cultural: "cultural", Career: "career" };
-export const posterOf = (e) => `/${IMG[e?.category] || "general"}.svg`;
+export const posterOf = (e) => assetOf(IMG[e?.category] || "general");
 export const imgOf = (e) => e?.cover_image_url || posterOf(e); // uploaded cover first, category poster as placeholder
 // [image, left %, top %, width vw, rotation, float delay s]
 export const WP = "https://pd.w.org/"; // free CC0 flower photos (WordPress Photo Directory)

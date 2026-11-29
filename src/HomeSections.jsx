@@ -1,4 +1,5 @@
 import { ArrowRight, Calendar, Check, MapPin, Users } from "lucide-react";
+import { assetOf } from "./imageAssets";
 import { Btn, EventImg, EventTile, SectionHead, STEPS, FEATURES, IMG, today, imgOf, fee } from "./ui";
 
 const CATS4 = ["Workshop", "Competition", "Cultural", "Career"];
@@ -11,7 +12,7 @@ export default function HomeSections({ events, venues, loading, user, isStaff, o
   const featured = byFill(upcoming).slice(0, 3);
   const popular = byFill(events).slice(0, 5);
   const byVenue = venues.map((v) => ({ v, list: upcoming.filter((e) => e.venue === v.id) })).filter((x) => x.list.length).slice(0, 4);
-  const collage = [0, 1, 2].map((i) => (events[i] ? imgOf(events[i]) : `/${["workshop", "cultural", "career"][i]}.svg`));
+  const collage = [0, 1, 2].map((i) => (events[i] ? imgOf(events[i]) : assetOf(["workshop", "cultural", "career"][i])));
   const skeleton = loading && !events.length;
 
   return (
@@ -79,7 +80,7 @@ export default function HomeSections({ events, venues, loading, user, isStaff, o
               const n = events.filter((e) => e.category === c).length;
               return (
                 <button key={c} onClick={() => onCategory(c)} className="group relative h-52 overflow-hidden rounded-3xl text-left">
-                  <img src={`/${IMG[c]}.svg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+                  <img src={assetOf(IMG[c])} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-110" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
                   <div className="absolute bottom-4 left-4 text-white"><p className="font-display text-xl font-extrabold">{c}</p><p className="text-xs text-white/80">{n} event{n === 1 ? "" : "s"}</p></div>
                 </button>

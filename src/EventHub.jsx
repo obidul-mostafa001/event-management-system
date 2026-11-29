@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Dashboard, { Sidebar } from "./Dashboard";
 import EventForm from "./EventForm";
 import HomeSections from "./HomeSections";
-import { API_BASE, CATS, IMG, posterOf, imgOf, WP, TILES, MON, BLANK_EVENT, STEPS, FEATURES, ROLES, SectionHead, cx, list, dparts, left, hm, fee, today, closed, errText, api, Btn, inputCls, Field, Seg, Modal, CloseBtn, DEMO_USERS, addDays, demoSeed, MenuItem, Logo, Avatar, Meta, Banner, Seats, Stat, Empty, EventImg, EventTile } from "./ui";
+import { assetOf } from "./imageAssets";
+import { API_BASE, CATS, imgOf, TILES, MON, BLANK_EVENT, STEPS, FEATURES, ROLES, SectionHead, cx, list, dparts, left, hm, fee, today, closed, errText, api, Btn, inputCls, Field, Seg, Modal, CloseBtn, DEMO_USERS, addDays, demoSeed, MenuItem, Logo, Avatar, Meta, Banner, Seats, Stat, Empty, EventImg, EventTile } from "./ui";
 import {
   Calendar, MapPin, Users, Clock, Plus, Search, Shield, CheckCircle2, LogOut,
   Moon, Sun, X, QrCode, Check, User, ArrowRight, Sparkles, Lock, Mail, Phone,
@@ -401,7 +402,7 @@ export default function EventHub() {
               {TILES.map(([img, l, t, w, r, d]) => (
                 <div key={img} className={cx("float absolute", !(t < 14 || t >= 76) && "hidden sm:block")}
                   style={{ left: `${l}%`, top: `${t}%`, width: `clamp(84px, ${w}vw, ${w * 19}px)`, animationDelay: `${d}s` }}>
-                  <img src={img.startsWith("http") ? img : `/${img}.svg`} alt="" loading="lazy"
+                  <img src={img.startsWith("http") ? img : assetOf(img)} alt="" loading="lazy"
                     onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/general.svg"; }}
                     style={{ transform: `rotate(${r}deg)` }}
                     className="aspect-square w-full rounded-3xl border border-white/10 bg-white/5 object-cover shadow-2xl shadow-black/60 ring-4 ring-white/5" />
