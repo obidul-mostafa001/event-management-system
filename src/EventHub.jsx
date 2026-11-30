@@ -13,7 +13,7 @@ import {
 const HERO_PHOTOS = {
   concert: "https://images.unsplash.com/photo-1638029202288-451a89e0d55f?auto=format&fit=crop&w=1000&q=88",
   hackathon: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=88",
-  campus: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=88",
+  campus: "https://www.google.com/imgres?q=rangamati%20science%20and%20technology%20university&imgurl=https%3A%2F%2Flookaside.fbsbx.com%2Flookaside%2Fcrawler%2Fmedia%2F%3Fmedia_id%3D122153917910409607&imgrefurl=https%3A%2F%2Fwww.facebook.com%2Funivapply%2Fposts%2Frangamati-science-technology-university-%25E0%25A6%25B0%25E0%25A6%25BE%25E0%25A6%2599%25E0%25A7%258D%25E0%25A6%2597%25E0%25A6%25BE%25E0%25A6%25AE%25E0%25A6%25BE%25E0%25A6%259F%25E0%25A6%25BF-%25E0%25A6%25AC%25E0%25A6%25BF%25E0%25A6%259C%25E0%25A7%258D%25E0%25A6%259E%25E0%25A6%25BE%25E0%25A6%25A8-%25E0%25A6%2593-%25E0%25A6%25AA%25E0%25A7%258D%25E0%25A6%25B0%25E0%25A6%25AF%25E0%25A7%2581%25E0%25A6%2595%25E0%25A7%258D%25E0%25A6%25A4%25E0%25A6%25BF-%25E0%25A6%25AC%25E0%25A6%25BF%25E0%25A6%25B6%25E0%25A7%258D%25E0%25A6%25AC%25E0%25A6%25AC%25E0%25A6%25BF%25E0%25A6%25A6%25E0%25A7%258D%2F122153918234409607%2F&docid=OHPHJomrCA9_8M&tbnid=dzi3QeywgpSvXM&vet=12ahUKEwjH5eqSo6-YAxULyjgGHR8JC-MQnPAOegUI4QEQAA..i&w=960&h=1280&hcb=2&ved=2ahUKEwjH5eqSo6-YAxULyjgGHR8JC-MQnPAOegUI4QEQAA",
   auditorium: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=88",
   cultural: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=900&q=88",
 };
