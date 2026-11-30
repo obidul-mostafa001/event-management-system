@@ -326,7 +326,7 @@ export default function EventHub() {
               className="rounded-xl border border-white/20 bg-white/10 p-2.5 text-white transition hover:bg-white/20"
             >{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
 
-            <div className="relative">
+            <div className="relative -translate-x-2">
               <button
                 onClick={() => setMenu(!menu)} aria-label="Open menu" aria-expanded={menu}
                 className="flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 py-1.5 pl-3.5 pr-1.5 transition hover:bg-white/20"
