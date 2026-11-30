@@ -19,6 +19,8 @@ class Event(models.Model):
     time = models.TimeField()
     venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="events")
     capacity = models.PositiveIntegerField()
+    registration_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    cover_image = models.ImageField(upload_to="event_covers/", blank=True, null=True)
     registration_deadline = models.DateField()
     organizer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="organized_events"
