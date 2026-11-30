@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 const HERO_PHOTOS = {
-  concert: ""https://mipt.ru/upload/iblock/0ee/kpb5c306elm2ts77puiip7omkex9nmko/image-2.jpg?imgproxy=Y&props=q%3A80"",
+  concert: "https://images.unsplash.com/photo-1638029202288-451a89e0d55f?auto=format&fit=crop&w=1000&q=88",
   hackathon: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=88",
   campus: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=88",
   auditorium: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=88",
